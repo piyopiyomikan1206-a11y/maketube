@@ -41,10 +41,8 @@ app.get("/resolve", async (req, res) => {
   const args = [
     "--no-playlist",
     "--no-warnings",
-    "--extractor-args",
-    "youtube:player_client=ios,android,web",
     "-f",
-    "best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]/best",
+    "bv*+ba/b",
     "-g",
   ];
 
