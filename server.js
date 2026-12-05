@@ -1,6 +1,9 @@
 import express from "express";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 const execFileAsync = promisify(execFile);
 const app = express();
@@ -8,6 +11,12 @@ const PORT = process.env.PORT || 3000;
 
 const cache = new Map();
 const CACHE_TTL_MS = 1000 * 60 * 30;
+
+let cookiesFilePath = null;
+if (process.env.YTDLP_COOKIES && process.env.YTDLP_COOKIES.trim()) {
+  cookiesFilePath = path.join(os.tmpdir(), "yt_cookies.txt");
+  fs.writeFileSync(cookiesFilePath, process.env.YTDLP_COOKIES, "utf8");
+}
 
 app.get("/", (req, res) => {
   res.json({ ok: true, service: "Maketube yt-dlp Resolver" });
@@ -29,20 +38,22 @@ app.get("/resolve", async (req, res) => {
   }
 
   const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const args = [
+    "--no-playlist",
+    "--no-warnings",
+    "-f",
+    "best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]",
+    "-g",
+  ];
+
+  if (cookiesFilePath) {
+    args.push("--cookies", cookiesFilePath);
+  }
+
+  args.push(targetUrl);
 
   try {
-    const { stdout } = await execFileAsync(
-      "yt-dlp",
-      [
-        "--no-playlist",
-        "--no-warnings",
-        "-f",
-        "best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]",
-        "-g",
-        targetUrl,
-      ],
-      { timeout: 20000 }
-    );
+    const { stdout } = await execFileAsync("yt-dlp", args, { timeout: 25000 });
 
     const streamUrl = stdout
       .split(/\r?\n/)
