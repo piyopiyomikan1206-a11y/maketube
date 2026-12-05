@@ -1,0 +1,75 @@
+import express from "express";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const cache = new Map();
+const CACHE_TTL_MS = 1000 * 60 * 30;
+
+app.get("/", (req, res) => {
+  res.json({ ok: true, service: "Maketube yt-dlp Resolver" });
+});
+
+app.get("/resolve", async (req, res) => {
+  const videoId = String(req.query.v || "").trim();
+
+  if (!/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
+    return res.status(400).json({ error: { message: "Invalid video ID" } });
+  }
+
+  const cached = cache.get(videoId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return res.json({
+      streamUrl: cached.streamUrl,
+      cached: true,
+    });
+  }
+
+  const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
+
+  try {
+    const { stdout } = await execFileAsync(
+      "yt-dlp",
+      [
+        "--no-playlist",
+        "--no-warnings",
+        "-f",
+        "best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]",
+        "-g",
+        targetUrl,
+      ],
+      { timeout: 20000 }
+    );
+
+    const streamUrl = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("http"));
+
+    if (!streamUrl) {
+      return res.status(502).json({
+        error: { message: "再生可能なストリームURLが見つかりませんでした。" },
+      });
+    }
+
+    cache.set(videoId, {
+      streamUrl,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+
+    return res.json({ streamUrl });
+  } catch (err) {
+    return res.status(500).json({
+      error: {
+        message: "yt-dlp によるストリーム抽出に失敗しました: " + (err.stderr || err.message),
+      },
+    });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Resolver running on port ${PORT}`);
+});
