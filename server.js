@@ -42,7 +42,7 @@ app.get("/resolve", async (req, res) => {
     "--no-playlist",
     "--no-warnings",
     "-f",
-    "bv*+ba/b",
+    "best",
     "-g",
   ];
 
