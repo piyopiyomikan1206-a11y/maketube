@@ -41,8 +41,10 @@ app.get("/resolve", async (req, res) => {
   const args = [
     "--no-playlist",
     "--no-warnings",
+    "--js-runtimes",
+    "node",
     "-f",
-    "best",
+    "bv*+ba/b",
     "-g",
   ];
 
