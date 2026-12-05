@@ -40,7 +40,6 @@ app.get("/resolve", async (req, res) => {
   const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
   const args = [
     "--no-playlist",
-    "--no-warnings",
     "--js-runtimes",
     "node",
     "-f",
@@ -77,7 +76,9 @@ app.get("/resolve", async (req, res) => {
   } catch (err) {
     return res.status(500).json({
       error: {
-        message: "yt-dlp によるストリーム抽出に失敗しました: " + (err.stderr || err.message),
+        message:
+          "yt-dlp によるストリーム抽出に失敗しました: " +
+          (err.stderr || err.message),
       },
     });
   }
