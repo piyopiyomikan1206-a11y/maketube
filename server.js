@@ -10,7 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const cache = new Map();
-const CACHE_TTL_MS = 1000 * 60 * 30;
+const CACHE_TTL_MS = 1000 * 60 * 120;
 
 let cookiesFilePath = null;
 if (process.env.YTDLP_COOKIES && process.env.YTDLP_COOKIES.trim()) {
