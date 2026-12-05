@@ -12,6 +12,8 @@ const PORT = process.env.PORT || 3000;
 const cache = new Map();
 const CACHE_TTL_MS = 1000 * 60 * 120;
 
+const proxyUrl = process.env.YTDLP_PROXY ? process.env.YTDLP_PROXY.trim() : "";
+
 let cookiesFilePath = null;
 if (process.env.YTDLP_COOKIES && process.env.YTDLP_COOKIES.trim()) {
   cookiesFilePath = path.join(os.tmpdir(), "yt_cookies.txt");
@@ -19,7 +21,11 @@ if (process.env.YTDLP_COOKIES && process.env.YTDLP_COOKIES.trim()) {
 }
 
 app.get("/", (req, res) => {
-  res.json({ ok: true, service: "Maketube yt-dlp Resolver" });
+  res.json({
+    ok: true,
+    service: "Maketube yt-dlp Resolver",
+    proxyEnabled: Boolean(proxyUrl),
+  });
 });
 
 app.get("/resolve", async (req, res) => {
@@ -46,6 +52,10 @@ app.get("/resolve", async (req, res) => {
     "bv*+ba/b",
     "-g",
   ];
+
+  if (proxyUrl) {
+    args.push("--proxy", proxyUrl);
+  }
 
   if (cookiesFilePath) {
     args.push("--cookies", cookiesFilePath);
